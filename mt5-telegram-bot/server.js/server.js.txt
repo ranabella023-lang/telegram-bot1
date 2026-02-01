@@ -1,0 +1,44 @@
+const express = require("express");
+const fetch = require("node-fetch");
+
+const app = express();
+app.use(express.urlencoded({ extended: true }));
+
+const BOT_TOKEN = process.env.BOT_TOKEN;
+const CHAT_ID   = process.env.CHAT_ID;
+const SECRET    = process.env.SECRET_KEY;
+
+app.post("/signal", async (req, res) => {
+  const { symbol, signal, prob, price, key } = req.body;
+
+  if (key !== SECRET) {
+    return res.status(403).send("Unauthorized");
+  }
+
+  const message =
+`📊 XAUUSD SIGNAL
+━━━━━━━━━━━━━━
+📌 Symbol: ${symbol}
+📈 Direction: ${signal}
+🎯 Probability: ${prob}%
+💰 Price: ${price}
+⏰ ${new Date().toLocaleString()}`;
+
+  await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: CHAT_ID,
+      text: message
+    })
+  });
+
+  res.send("OK");
+});
+
+app.get("/", (req, res) => {
+  res.send("MT5 Telegram Bot is LIVE 🚀");
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log("Server running"));
